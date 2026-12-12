@@ -1,6 +1,7 @@
 package org.sandcastle.apps
 
 import com.google.common.util.concurrent.RateLimiter
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -33,33 +34,34 @@ class Range {
         @Throws(IOException::class)
         fun copy(input: InputStream, output: OutputStream, inputSize: Long, start: Long, length: Long) {
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            var read: Int
-
             val rateLimiter = RateLimiter.create(5 * 1000 * 1000.0) //5 mbps
 
-            if (inputSize == length) {
-                // Write full range.
-                while (input.read(buffer).also { read = it } > 0) {
-                    rateLimiter.acquire(read) //TODO rate limiter mark
-                    output.write(buffer, 0, read)
-                    output.flush()
-                }
-            } else {
-                input.skip(start)
-                var toRead = length
+            if (inputSize != length) {
+                skipFully(input, start)
+            }
 
-                while (input.read(buffer).also { read = it } > 0) {
-                    if (toRead - read > 0) {
-                        rateLimiter.acquire(read) //TODO rate limiter mark
-                        output.write(buffer, 0, read)
-                        output.flush()
-                    } else {
-                        rateLimiter.acquire((toRead + read).toInt()) //TODO rate limiter mark
-                        output.write(buffer, 0, (toRead + read).toInt())
-                        output.flush()
-                        break
-                    }
-                    toRead -= read
+            var remaining = length
+            while (remaining > 0) {
+                val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                if (read < 0) break
+                rateLimiter.acquire(read)
+                output.write(buffer, 0, read)
+                output.flush()
+                remaining -= read
+            }
+        }
+
+        @Throws(IOException::class)
+        private fun skipFully(input: InputStream, count: Long) {
+            var toSkip = count
+            while (toSkip > 0) {
+                val skipped = input.skip(toSkip)
+                if (skipped > 0) {
+                    toSkip -= skipped
+                } else if (input.read() < 0) {
+                    throw EOFException("Reached end of stream before offset $count")
+                } else {
+                    toSkip--
                 }
             }
         }
