@@ -116,6 +116,9 @@ Override (env vars):
 | `PLAYBACK_TOKEN_TTL` | `PT6H` | Token lifetime |
 | `PLAYBACK_ANONYMOUS_SESSIONS` | `true` | Enables `POST /playback/sessions/anonymous` for embedded players |
 | `CORS_ALLOWED_ORIGINS` | empty (none) | Comma-separated origins allowed to embed the player, e.g. `https://blog.example.com` |
+| `PLAYBACK_SESSIONS_PER_MINUTE` | `30` | Anonymous sessions per client address per minute (`0` = off) |
+| `PLAYBACK_EVENT_BATCHES_PER_MINUTE` | `120` | Event batches per client address per minute (`0` = off) |
+| `VIDEO_MAX_BITRATE_BPS` | `0` | Per-response bandwidth cap in bits per second (`0` = unlimited) |
 
 ---
 

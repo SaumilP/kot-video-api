@@ -18,6 +18,7 @@ Inferring watch-time from HTTP Range requests is unreliable (players may prefetc
 - `POST /playback/sessions` **requires HTTP Basic auth**.
 - `POST /playback/sessions/anonymous` needs no credentials. It creates a session with a generated `anon_id`, for players embedded in public pages. Disable it with `PLAYBACK_ANONYMOUS_SESSIONS=false`.
 - Both return a short-lived `token` for the session (HMAC-signed, default lifetime 6 hours, key from `PLAYBACK_TOKEN_SECRET`).
+- `POST /playback/sessions/anonymous` and `POST /playback/events` are rate limited per client address (defaults: 30 sessions and 120 event batches per minute; `PLAYBACK_SESSIONS_PER_MINUTE`, `PLAYBACK_EVENT_BATCHES_PER_MINUTE`, `0` disables). Over the limit they return `429` with `Retry-After`. Limits are kept in memory per instance.
 - `POST /playback/events` requires **either** HTTP Basic auth **or** an `X-Playback-Token` header holding a valid token for the batch's `session_id`; otherwise it returns `401`. The service also validates that:
   - the referenced `session_id` exists
   - the batch `video_id` matches the session `video_id`
