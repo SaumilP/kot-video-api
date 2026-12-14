@@ -6,6 +6,7 @@ import org.sandcastle.apps.playback.api.dto.PlaybackEventsIngestResponse
 import org.sandcastle.apps.playback.repo.PlaybackEventRepository
 import org.sandcastle.apps.playback.repo.PlaybackIdempotencyRepository
 import org.sandcastle.apps.playback.repo.PlaybackSessionRepository
+import org.sandcastle.apps.playback.token.PlaybackTokenService
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -19,11 +20,13 @@ class PlaybackService(
 	private val sessionRepository: PlaybackSessionRepository,
 	private val eventRepository: PlaybackEventRepository,
 	private val idempotencyRepository: PlaybackIdempotencyRepository,
+	private val tokenService: PlaybackTokenService,
 ) {
 	@Transactional
 	fun createSession(
 		videoId: String,
-		userId: String,
+		userId: String?,
+		anonId: String?,
 		userAgent: String?,
 		device: String?,
 		ipHash: String?,
@@ -33,7 +36,7 @@ class PlaybackService(
 			sessionId = sessionId,
 			videoId = videoId,
 			userId = userId,
-			anonId = null,
+			anonId = anonId,
 			userAgent = userAgent,
 			device = device,
 			ipHash = ipHash,
@@ -46,11 +49,15 @@ class PlaybackService(
 		request: PlaybackEventsIngestRequest,
 		authenticatedUserId: String?,
 		defaultUserAgent: String?,
+		playbackToken: String? = null,
 	): PlaybackEventsIngestResponse {
 		val events = request.events
 		ensureBatchConstraints(events)
 
 		val sessionId = events.first().sessionId
+		if (authenticatedUserId == null && !tokenService.isValid(playbackToken, sessionId)) {
+			throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Valid playback token or credentials required")
+		}
 		val session = sessionRepository.findById(sessionId)
 			?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown session_id: $sessionId")
 

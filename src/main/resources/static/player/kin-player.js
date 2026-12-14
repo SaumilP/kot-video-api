@@ -14,8 +14,8 @@
  *   resume                    remember position per src in localStorage (on by default; resume="off")
  *   video-id                  id sent with playback events
  *   events-url                POST /playback/events endpoint (batched, idempotent)
- *   session-url               POST endpoint that returns {session_id, user_id | anon_id}
- *   session-id, user-id, anon-id   alternatively, a session issued by the host page
+ *   session-url               POST endpoint that returns {session_id, anon_id?, token}, e.g. /playback/sessions/anonymous
+ *   session-id, session-token, user-id, anon-id   alternatively, a session issued by the host page
  *
  * DOM events (bubble, composed): kp-progress {watchedPct, position, duration}, kp-ended
  * Theming: --kp-accent, --kp-bg, --kp-fg, --kp-track, --kp-buffer, --kp-watched, --kp-radius, --kp-font
@@ -107,16 +107,18 @@ class Telemetry {
   async ensureSession() {
     if (this.session) return this.session;
     const a = (n) => this.el.getAttribute(n);
-    if (a('session-id')) return (this.session = { session_id: a('session-id'), user_id: a('user-id'), anon_id: a('anon-id') });
+    if (a('session-id')) return (this.session = { session_id: a('session-id'), user_id: a('user-id'), anon_id: a('anon-id'), token: a('session-token') });
     if (!a('session-url')) return null;
-    const r = await fetch(a('session-url'), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    const r = await fetch(a('session-url'), { method: 'POST', credentials: this.credentials, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ video_id: this.videoId, device: 'web', user_agent: navigator.userAgent }) });
     if (!r.ok) throw new Error('session ' + r.status);
     const j = await r.json();
-    this.session = { session_id: j.session_id, user_id: j.user_id ?? a('user-id'), anon_id: j.anon_id ?? a('anon-id') };
+    this.session = { session_id: j.session_id, user_id: j.anon_id ? null : (j.user_id ?? a('user-id')), anon_id: j.anon_id ?? a('anon-id'), token: j.token };
     if (j.heartbeat_cadence_seconds) this.el._hbEvery = j.heartbeat_cadence_seconds * 1000;
     return this.session;
   }
+  /** Cookies/basic auth go only to the page's own origin; cross-origin embeds rely on the session token. */
+  get credentials() { return 'same-origin'; }
   get videoId() { return this.el.getAttribute('video-id') || this.el.getAttribute('src') || ''; }
   push(type, v) {
     if (!this.enabled) return;
@@ -138,8 +140,8 @@ class Telemetry {
       this.batch = { idempotency_key: uuid(), events };
     }
     const body = JSON.stringify(this.batch);
-    this.pending = fetch(this.el.getAttribute('events-url'), { method: 'POST', keepalive: final, credentials: 'include',
-      headers: { 'Content-Type': 'application/json' }, body })
+    this.pending = fetch(this.el.getAttribute('events-url'), { method: 'POST', keepalive: final, credentials: this.credentials,
+      headers: { 'Content-Type': 'application/json', ...(s.token ? { 'X-Playback-Token': s.token } : {}) }, body })
       .then((r) => { if (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) this.batch = null; })
       .catch(() => {})
       .finally(() => { this.pending = null; if (this.q.length && !final) this.flush(); });

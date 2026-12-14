@@ -109,6 +109,14 @@ Override (env vars):
 - `APP_USER`
 - `APP_PASSWORD`
 
+### Playback tokens, anonymous sessions and CORS
+| Env var | Default | Purpose |
+|---|---|---|
+| `PLAYBACK_TOKEN_SECRET` | random per start | HMAC key (32+ chars) for the tokens that authorize `POST /playback/events` |
+| `PLAYBACK_TOKEN_TTL` | `PT6H` | Token lifetime |
+| `PLAYBACK_ANONYMOUS_SESSIONS` | `true` | Enables `POST /playback/sessions/anonymous` for embedded players |
+| `CORS_ALLOWED_ORIGINS` | empty (none) | Comma-separated origins allowed to embed the player, e.g. `https://blog.example.com` |
+
 ---
 
 ## 🛠️ Usage

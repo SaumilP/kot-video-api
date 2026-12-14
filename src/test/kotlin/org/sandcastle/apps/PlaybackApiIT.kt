@@ -49,6 +49,7 @@ class PlaybackApiIT {
 
 			registry.add("spring.security.user.name") { "test-user" }
 			registry.add("spring.security.user.password") { "test-pass" }
+			registry.add("app.cors.allowed-origins") { "https://blog.example.com" }
 		}
 	}
 
@@ -121,6 +122,7 @@ class PlaybackApiIT {
 		val ingestRequest = HttpRequest.newBuilder()
 			.uri(URI.create("http://localhost:$port/playback/events"))
 			.header("Content-Type", "application/json")
+			.header("Authorization", "Basic $basic")
 			.POST(HttpRequest.BodyPublishers.ofByteArray(objectMapper.writeValueAsBytes(ingestBody)))
 			.build()
 
@@ -145,5 +147,79 @@ class PlaybackApiIT {
 			sessionId,
 		)
 		assertEquals(2L, count)
+	}
+
+	@Test
+	fun anonymousSession_ingestRequiresToken() {
+		val http = HttpClient.newHttpClient()
+		val createResponse = http.send(
+			HttpRequest.newBuilder()
+				.uri(URI.create("http://localhost:$port/playback/sessions/anonymous"))
+				.header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofByteArray(objectMapper.writeValueAsBytes(PlaybackSessionCreateRequest(videoId = "video-2"))))
+				.build(),
+			HttpResponse.BodyHandlers.ofByteArray(),
+		)
+		assertEquals(HttpStatus.OK.value(), createResponse.statusCode())
+		val session = objectMapper.readValue(createResponse.body(), PlaybackSessionCreateResponse::class.java)
+		val anonId = requireNotNull(session.anonId)
+		val token = requireNotNull(session.token)
+
+		val body = objectMapper.writeValueAsBytes(
+			PlaybackEventsIngestRequest(
+				events = listOf(
+					PlaybackEventDto(
+						eventId = UUID.randomUUID(),
+						eventType = PlaybackEventType.PLAY,
+						videoId = "video-2",
+						sessionId = session.sessionId,
+						anonId = anonId,
+						clientTs = Instant.now(),
+						positionMs = 0,
+					),
+				),
+			),
+		)
+		fun ingest(token: String?): Int {
+			val builder = HttpRequest.newBuilder()
+				.uri(URI.create("http://localhost:$port/playback/events"))
+				.header("Content-Type", "application/json")
+			token?.let { builder.header("X-Playback-Token", it) }
+			return http.send(builder.POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+		}
+
+		assertEquals(HttpStatus.UNAUTHORIZED.value(), ingest(null))
+		assertEquals(HttpStatus.UNAUTHORIZED.value(), ingest(token.dropLast(2) + "AA"))
+		assertEquals(HttpStatus.OK.value(), ingest(token))
+
+		val count = jdbcTemplate.queryForObject(
+			"SELECT COUNT(*) FROM playback_events WHERE session_id = ? AND anon_id = ?",
+			Long::class.javaObjectType,
+			session.sessionId,
+			anonId,
+		)
+		assertEquals(1L, count)
+	}
+
+	@Test
+	fun cors_allowsOnlyConfiguredOrigins() {
+		val http = HttpClient.newHttpClient()
+		fun preflight(origin: String) = http.send(
+			HttpRequest.newBuilder()
+				.uri(URI.create("http://localhost:$port/playback/events"))
+				.header("Origin", origin)
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "content-type,x-playback-token")
+				.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+				.build(),
+			HttpResponse.BodyHandlers.discarding(),
+		)
+
+		val allowed = preflight("https://blog.example.com")
+		assertEquals(HttpStatus.OK.value(), allowed.statusCode())
+		assertEquals("https://blog.example.com", allowed.headers().firstValue("Access-Control-Allow-Origin").orElse(null))
+
+		val denied = preflight("https://evil.example.com")
+		assertEquals(HttpStatus.FORBIDDEN.value(), denied.statusCode())
 	}
 }

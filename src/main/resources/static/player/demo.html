@@ -15,13 +15,13 @@
 <body>
 <h1>Embeddable progress player</h1>
 <p>Put a video named <code>sample.mp4</code> in <code>VIDEO_HOME</code>, then open this page from the running app
-  (<code>http://localhost:8082/player/demo.html</code>). Starting playback creates a playback session
-  (the browser asks for the basic-auth user, <code>dev</code>/<code>dev</code> by default) and sends playback events.</p>
+  (<code>http://localhost:8082/player/demo.html</code>). Starting playback creates an anonymous playback session
+  and sends playback events with its token.</p>
 
 <h2>Full player (blog embed)</h2>
 <kin-player id="full" sticky
   src="/videos/start?fl=sample.mp4" title="Sample video" video-id="sample"
-  events-url="/playback/events" session-url="/playback/sessions"
+  events-url="/playback/events" session-url="/playback/sessions/anonymous"
   chapters='[{"t":0,"label":"Start"},{"t":10,"label":"Middle"},{"t":20,"label":"End"}]'></kin-player>
 <p class="spacer">Scroll down while it plays: the player docks to the corner.</p>
 

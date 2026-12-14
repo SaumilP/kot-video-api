@@ -9,7 +9,7 @@ It lives in `src/main/resources/static/player/` and is served by the app at `/pl
 
 <!-- full player for a blog post -->
 <kin-player sticky src="/videos/start?fl=intro.mp4" poster="intro.jpg" title="Intro"
-  video-id="intro" events-url="/playback/events" session-url="/playback/sessions"
+  video-id="intro" events-url="/playback/events" session-url="/playback/sessions/anonymous"
   chapters='[{"t":0,"label":"Welcome"},{"t":42,"label":"Highlights"}]'></kin-player>
 
 <!-- compact player for a website -->
@@ -49,8 +49,8 @@ The "% watched" label is watched seconds divided by duration, so skipping to the
 | `resume` | `off` to disable resume |
 | `video-id` | `video_id` sent with playback events (defaults to `src`) |
 | `events-url` | Batched event ingestion endpoint, normally `/playback/events` |
-| `session-url` | Endpoint that creates a session, normally `/playback/sessions` |
-| `session-id`, `user-id`, `anon-id` | Use a session the host page already created instead of `session-url` |
+| `session-url` | Endpoint that creates a session, normally `/playback/sessions/anonymous` |
+| `session-id`, `session-token`, `user-id`, `anon-id` | Use a session (and its token) the host page already created instead of `session-url` |
 
 ## Playback events
 
@@ -59,12 +59,27 @@ When `events-url` is set, the player sends the events described in [PLAYBACK_TRA
 - `play`, `pause`, `seek`, `ended`, `error` are sent immediately.
 - `progress` every 5 s and `heartbeat` at the server's `heartbeat_cadence_seconds` (15 s) are batched.
 - Each event carries `position_ms`, `duration_ms`, `buffer_ms` (media buffered ahead of the playhead) and `device: "web"`.
+- Every request carries the session's token in `X-Playback-Token`, so no credentials are needed in the page.
 - Each batch has one `idempotency_key`. A failed batch is retried with the same key, so retries cannot double count.
 - Pending events are flushed with `fetch(..., { keepalive: true })` when the page is hidden.
 
-## Limits for public embedding
+## Embedding on another site
 
-- `POST /playback/sessions` requires HTTP Basic auth, which a public page cannot hold. Public embeds need an
-  anonymous session mode (the schema already supports `anon_id`) that returns a signed token for `/playback/events`.
-- Pages on another origin need CORS on `/videos/**` and `/playback/**`.
+1. Allow the site's origin: `CORS_ALLOWED_ORIGINS=https://blog.example.com` (comma-separated for several).
+2. Set a fixed `PLAYBACK_TOKEN_SECRET` (32+ characters) so tokens survive restarts.
+3. Use absolute URLs in the embed:
+
+```html
+<script type="module" src="https://video.example.com/player/kin-player.js"></script>
+<kin-player src="https://video.example.com/videos/start?fl=intro.mp4" video-id="intro"
+  session-url="https://video.example.com/playback/sessions/anonymous"
+  events-url="https://video.example.com/playback/events"></kin-player>
+```
+
+CORS covers `/videos/**`, `/player/**`, `/playback/sessions/anonymous` and `/playback/events`. No cookies are sent cross-origin.
+
+## Not covered yet
+
+- Rate limiting of anonymous sessions and events (per IP or per origin).
 - Video is addressed by file name (`fl`). An asset id would keep file names out of embed code.
+- An oEmbed endpoint and an iframe page, so blog platforms can embed from a pasted link.

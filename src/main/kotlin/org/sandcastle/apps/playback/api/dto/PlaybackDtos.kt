@@ -1,6 +1,7 @@
 package org.sandcastle.apps.playback.api.dto
 
 import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonValue
 import jakarta.validation.Valid
@@ -30,12 +31,24 @@ data class PlaybackSessionCreateRequest(
 	val ipHash: String? = null,
 )
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 data class PlaybackSessionCreateResponse(
 	@field:JsonProperty("session_id")
 	val sessionId: UUID,
 
 	@field:JsonProperty("heartbeat_cadence_seconds")
 	val heartbeatCadenceSeconds: Int,
+
+	/** Set for anonymous sessions: events for this session must carry this anon_id. */
+	@field:JsonProperty("anon_id")
+	val anonId: String? = null,
+
+	/** Send as the X-Playback-Token header on POST /playback/events. */
+	@field:JsonProperty("token")
+	val token: String? = null,
+
+	@field:JsonProperty("token_expires_at")
+	val tokenExpiresAt: Instant? = null,
 )
 
 data class PlaybackEventsIngestRequest(

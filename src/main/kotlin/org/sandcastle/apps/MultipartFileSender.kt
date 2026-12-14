@@ -138,7 +138,8 @@ class MultipartFileSender {
         logger.debug("Content-Type: {}", contentType)
 
         // Initialize Response
-        response.reset()
+        // Keep headers set by filters (CORS, security); only drop buffered body content
+        response.resetBuffer()
         response.setBufferSize(defaultBufferSize)
         response.setHeader("Content-Type", contentType)
         response.setHeader("Content-Disposition", "$disposition;filename=\"$fileName\"")
