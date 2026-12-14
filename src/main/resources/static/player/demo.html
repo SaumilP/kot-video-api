@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kin-player demo</title>
+<style>
+  body{font:17px/1.6 Georgia,serif;max-width:720px;margin:40px auto;padding:0 16px;color:#222}
+  .spacer{height:900px;color:#888}
+  aside{max-width:380px;margin:24px 0}
+  code{font-size:14px}
+</style>
+<script type="module" src="kin-player.js"></script>
+</head>
+<body>
+<h1>Embeddable progress player</h1>
+<p>Put a video named <code>sample.mp4</code> in <code>VIDEO_HOME</code>, then open this page from the running app
+  (<code>http://localhost:8082/player/demo.html</code>). Starting playback creates a playback session
+  (the browser asks for the basic-auth user, <code>dev</code>/<code>dev</code> by default) and sends playback events.</p>
+
+<h2>Full player (blog embed)</h2>
+<kin-player id="full" sticky
+  src="/videos/start?fl=sample.mp4" title="Sample video" video-id="sample"
+  events-url="/playback/events" session-url="/playback/sessions"
+  chapters='[{"t":0,"label":"Start"},{"t":10,"label":"Middle"},{"t":20,"label":"End"}]'></kin-player>
+<p class="spacer">Scroll down while it plays: the player docks to the corner.</p>
+
+<h2>Mini player (website sidebar or footer)</h2>
+<aside>
+  <kin-player id="mini" variant="mini" src="/videos/start?fl=sample.mp4" title="Sample video" resume="off"
+    style="--kp-accent:#2563eb;--kp-watched:rgba(37,99,235,.45)"></kin-player>
+</aside>
+<p class="spacer"></p>
+</body>
+</html>

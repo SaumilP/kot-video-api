@@ -1,0 +1,70 @@
+# Embeddable progress player (`<kin-player>`)
+
+A small, dependency-free web component that plays video from this service and shows **real** progress.
+It lives in `src/main/resources/static/player/` and is served by the app at `/player/kin-player.js`
+(demo: `/player/demo.html`).
+
+```html
+<script type="module" src="/player/kin-player.js"></script>
+
+<!-- full player for a blog post -->
+<kin-player sticky src="/videos/start?fl=intro.mp4" poster="intro.jpg" title="Intro"
+  video-id="intro" events-url="/playback/events" session-url="/playback/sessions"
+  chapters='[{"t":0,"label":"Welcome"},{"t":42,"label":"Highlights"}]'></kin-player>
+
+<!-- compact player for a website -->
+<kin-player variant="mini" src="/videos/start?fl=intro.mp4" title="Intro"></kin-player>
+```
+
+## What the progress bar shows
+
+| Layer | Source |
+|---|---|
+| Buffered (light) | `video.buffered`, filled by the HTTP Range responses of `GET /videos/start` |
+| Watched (soft accent) | Merged time ranges the viewer actually played. Seeks and stalls are not counted |
+| Position (accent) | `currentTime` |
+| Chapter ticks and hover label | `chapters` attribute |
+
+The "% watched" label is watched seconds divided by duration, so skipping to the end does not count as finishing.
+
+## Features
+
+- Two variants: `full` (default, 16:9 with auto-hiding controls) and `mini` (a 56 px bar with thumbnail, play button and progress).
+- `sticky`: the full player docks to a corner while playing when scrolled out of view.
+- Lazy loading: nothing is requested until the player is near the viewport, then only metadata.
+- Resume: position and watched ranges are stored per video in `localStorage` for 30 days (`resume="off"` disables it).
+- Only one player on a page plays at a time.
+- Keyboard: Space/K play and pause, arrows seek 5 s or 10 s, Home/End, 0 to 9 jump to 0% to 90%, M mute, F full screen. The bar is an ARIA slider.
+- Shadow DOM styles, themed with CSS variables: `--kp-accent`, `--kp-bg`, `--kp-fg`, `--kp-track`, `--kp-buffer`, `--kp-watched`, `--kp-radius`, `--kp-font`.
+- DOM events `kp-progress` (about once per second) and `kp-ended`, with `{position, duration, watchedSeconds, watchedPct, watchedRanges}`.
+
+## Attributes
+
+| Attribute | Purpose |
+|---|---|
+| `src`, `poster`, `title` | Media and label |
+| `variant` | `full` or `mini` |
+| `chapters` | JSON array of `{ "t": seconds, "label": "..." }` |
+| `sticky` | Dock to a corner when scrolled away while playing |
+| `resume` | `off` to disable resume |
+| `video-id` | `video_id` sent with playback events (defaults to `src`) |
+| `events-url` | Batched event ingestion endpoint, normally `/playback/events` |
+| `session-url` | Endpoint that creates a session, normally `/playback/sessions` |
+| `session-id`, `user-id`, `anon-id` | Use a session the host page already created instead of `session-url` |
+
+## Playback events
+
+When `events-url` is set, the player sends the events described in [PLAYBACK_TRACKING.md](PLAYBACK_TRACKING.md):
+
+- `play`, `pause`, `seek`, `ended`, `error` are sent immediately.
+- `progress` every 5 s and `heartbeat` at the server's `heartbeat_cadence_seconds` (15 s) are batched.
+- Each event carries `position_ms`, `duration_ms`, `buffer_ms` (media buffered ahead of the playhead) and `device: "web"`.
+- Each batch has one `idempotency_key`. A failed batch is retried with the same key, so retries cannot double count.
+- Pending events are flushed with `fetch(..., { keepalive: true })` when the page is hidden.
+
+## Limits for public embedding
+
+- `POST /playback/sessions` requires HTTP Basic auth, which a public page cannot hold. Public embeds need an
+  anonymous session mode (the schema already supports `anon_id`) that returns a signed token for `/playback/events`.
+- Pages on another origin need CORS on `/videos/**` and `/playback/**`.
+- Video is addressed by file name (`fl`). An asset id would keep file names out of embed code.

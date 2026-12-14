@@ -149,6 +149,11 @@ See `docs/PLAYBACK_TRACKING.md` for full contracts.
 
 ---
 
+### Embeddable player
+`/player/kin-player.js` is a dependency-free web component that plays from the streaming endpoint, shows buffered, watched and current progress, and reports playback events. It has a full variant for blog posts and a mini variant for websites. Run the app and open `http://localhost:8082/player/demo.html`.
+
+See [docs/EMBEDDABLE_PLAYER.md](docs/EMBEDDABLE_PLAYER.md).
+
 ## 📦 Technologies
 - Kotlin (JVM)
 - Spring Boot (Web, Validation, JDBC, Security)
@@ -198,6 +203,7 @@ Guidelines:
 - `docs/ARCHITECTURE.md` — diagrams + component overview
 - `docs/REPOSITORY_STRUCTURE.md` — full repo tree with explanations
 - `docs/PLAYBACK_TRACKING.md` — playback session/events API + schema details
+- `docs/EMBEDDABLE_PLAYER.md` — embeddable progress player (web component)
 
 ---
 
