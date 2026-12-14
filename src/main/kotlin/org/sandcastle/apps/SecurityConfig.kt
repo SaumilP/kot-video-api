@@ -36,6 +36,8 @@ class SecurityConfig {
 			.cors(Customizer.withDefaults())
 			.authorizeHttpRequests {
 				it.requestMatchers(HttpMethod.POST, "/playback/sessions").authenticated()
+				it.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				it.requestMatchers("/actuator/**").authenticated()
 				it.anyRequest().permitAll()
 			}
 			.httpBasic(Customizer.withDefaults())

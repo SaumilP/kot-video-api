@@ -44,8 +44,8 @@ See: `docs/PLAYBACK_TRACKING.md`
 ## 🚀 Installation
 ### 1) Clone
 ```bash
-git clone https://github.com/SaumilP/kot-video-api.git
-cd kot-video-api
+git clone https://github.com/SaumilP/kotlin-vod-api.git
+cd kotlin-vod-api
 ```
 
 ### 2) Configure dependencies
@@ -59,6 +59,19 @@ Using the Gradle wrapper:
 
 By default the server runs on:
 - `server.port=8082`
+
+### Or run with Docker
+`compose.yaml` starts Postgres and the API, serving videos from `./media`:
+```bash
+mkdir -p media && cp /path/to/sample.mp4 media/
+docker compose up --build
+```
+Then open `http://localhost:8082/player/demo.html`.
+
+### Health and metrics
+- `GET /actuator/health` (with `/liveness` and `/readiness` probes) and `/actuator/info` are public.
+- `GET /actuator/prometheus` needs basic auth. Besides the standard JVM/HTTP/Hikari metrics it exports
+  `playback_events_received_total{type=...}`.
 
 ---
 

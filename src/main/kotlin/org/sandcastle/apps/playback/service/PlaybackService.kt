@@ -7,6 +7,7 @@ import org.sandcastle.apps.playback.repo.PlaybackEventRepository
 import org.sandcastle.apps.playback.repo.PlaybackIdempotencyRepository
 import org.sandcastle.apps.playback.repo.PlaybackSessionRepository
 import org.sandcastle.apps.playback.token.PlaybackTokenService
+import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -21,6 +22,7 @@ class PlaybackService(
 	private val eventRepository: PlaybackEventRepository,
 	private val idempotencyRepository: PlaybackIdempotencyRepository,
 	private val tokenService: PlaybackTokenService,
+	private val meterRegistry: MeterRegistry,
 ) {
 	@Transactional
 	fun createSession(
@@ -81,6 +83,9 @@ class PlaybackService(
 		}
 
 		val inserted = eventRepository.insertBatch(events, defaultUserAgent = defaultUserAgent)
+		events.groupingBy { it.eventType }.eachCount().forEach { (type, count) ->
+			meterRegistry.counter("playback.events.received", "type", type.toWire()).increment(count.toDouble())
+		}
 		val deduped = events.size - inserted
 
 		if (idempotencyKey != null && requestHash != null) {

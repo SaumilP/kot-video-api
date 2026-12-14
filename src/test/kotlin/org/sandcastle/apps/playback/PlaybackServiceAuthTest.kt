@@ -1,5 +1,6 @@
 package org.sandcastle.apps.playback
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -37,7 +38,7 @@ class PlaybackServiceAuthTest {
 			return events.size
 		}
 	}
-	private val service = PlaybackService(sessions, events, PlaybackIdempotencyRepository(NamedParameterJdbcTemplate(JdbcTemplate())), tokens)
+	private val service = PlaybackService(sessions, events, PlaybackIdempotencyRepository(NamedParameterJdbcTemplate(JdbcTemplate())), tokens, SimpleMeterRegistry())
 
 	private fun batch(session: UUID = sessionId) = PlaybackEventsIngestRequest(
 		events = listOf(
