@@ -31,10 +31,20 @@ class Range {
             return if (substring.isNotEmpty()) java.lang.Long.parseLong(substring) else -1
         }
 
+        /**
+         * Copies [length] bytes starting at [start] from [input] to [output].
+         * [limiter], when given, paces the copy in bytes per second.
+         */
         @Throws(IOException::class)
-        fun copy(input: InputStream, output: OutputStream, inputSize: Long, start: Long, length: Long) {
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            val rateLimiter = RateLimiter.create(5 * 1000 * 1000.0) //5 mbps
+        fun copy(
+            input: InputStream,
+            output: OutputStream,
+            inputSize: Long,
+            start: Long,
+            length: Long,
+            limiter: RateLimiter? = null,
+        ) {
+            val buffer = ByteArray(BUFFER_SIZE)
 
             if (inputSize != length) {
                 skipFully(input, start)
@@ -44,12 +54,14 @@ class Range {
             while (remaining > 0) {
                 val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
                 if (read < 0) break
-                rateLimiter.acquire(read)
+                if (read > 0) limiter?.acquire(read)
                 output.write(buffer, 0, read)
-                output.flush()
                 remaining -= read
             }
+            output.flush()
         }
+
+        private const val BUFFER_SIZE = 64 * 1024
 
         @Throws(IOException::class)
         private fun skipFully(input: InputStream, count: Long) {

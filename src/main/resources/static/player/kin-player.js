@@ -2,7 +2,7 @@
  * <kin-player> — small, dependency-free embeddable video player that shows real progress.
  *
  *   <script type="module" src="kin-player.js"></script>
- *   <kin-player src="/videos/start?fl=intro.mp4" poster="intro.jpg" title="Intro"
+ *   <kin-player src="/videos/intro" poster="/videos/intro/poster" title="Intro"
  *               chapters='[{"t":0,"label":"Welcome"},{"t":42,"label":"Vows"}]'></kin-player>
  *   <kin-player variant="mini" src="..."></kin-player>
  *

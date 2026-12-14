@@ -65,4 +65,55 @@ class MultipartFileSenderTest {
         assertEquals("bytes 10-19/100", response.getHeader("Content-Range"))
         assertEquals((10..19).map { it.toByte() }, response.contentAsByteArray.toList())
     }
+
+    @Test
+    fun `ETag is a quoted validator built from size and modification time`() {
+        val etag = serve().getHeader("ETag")!!
+        assert(etag.startsWith("\"") && etag.endsWith("\"")) { etag }
+        assertEquals(304, serve { it.addHeader("If-None-Match", etag) }.status)
+        assertEquals(304, serve { it.addHeader("If-None-Match", "W/$etag") }.status)
+    }
+
+    @Test
+    fun `ETag changes when the file is replaced under the same name`() {
+        val before = serve().getHeader("ETag")
+        Files.write(file, ByteArray(120))
+        Files.setLastModifiedTime(file, FileTime.from(modified.plusSeconds(60)))
+        val after = serve().getHeader("ETag")
+        assert(before != after)
+        assertEquals(200, serve { it.addHeader("If-None-Match", before!!) }.status)
+    }
+
+    @Test
+    fun `If-Range with the current ETag serves the range, a stale one the full file`() {
+        val etag = serve().getHeader("ETag")!!
+        assertEquals(206, serve { it.addHeader("Range", "bytes=0-9"); it.addHeader("If-Range", etag) }.status)
+        val stale = serve { it.addHeader("Range", "bytes=0-9"); it.addHeader("If-Range", "\"old\"") }
+        assertEquals(200, stale.status)
+        assertEquals(100, stale.contentAsByteArray.size)
+    }
+
+    @Test
+    fun `serves each part of a multi-range request from its own offset`() {
+        val response = serve { it.addHeader("Range", "bytes=10-14,50-54") }
+        assertEquals(206, response.status)
+        val body = String(response.contentAsByteArray, Charsets.ISO_8859_1)
+        val parts = body.split("--MULTIPART_BYTERANGES").filter { it.contains("Content-Range") }
+        assertEquals(2, parts.size)
+        assertEquals((10..14).map { it.toChar() }.joinToString(""), parts[0].substringAfter("\r\n\r\n").take(5))
+        assertEquals((50..54).map { it.toChar() }.joinToString(""), parts[1].substringAfter("\r\n\r\n").take(5))
+    }
+
+    @Test
+    fun `bitrate cap paces the response`() {
+        file = Files.write(tempDir.resolve("big.mp4"), ByteArray(128 * 1024))
+        val request = MockHttpServletRequest("GET", "/videos/start")
+        val response = MockHttpServletResponse()
+        val started = System.nanoTime()
+        // 256 kbit/s = 32 KiB/s: the first 64 KiB chunk passes at once, the second waits about two seconds.
+        MultipartFileSender.fromPath(file).with(request).with(response).withMaxBitrate(256 * 1024).serveResource()
+        val seconds = (System.nanoTime() - started) / 1e9
+        assertEquals(128 * 1024, response.contentAsByteArray.size)
+        assert(seconds > 0.5) { "took $seconds s" }
+    }
 }

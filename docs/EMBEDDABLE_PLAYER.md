@@ -8,19 +8,19 @@ It lives in `src/main/resources/static/player/` and is served by the app at `/pl
 <script type="module" src="/player/kin-player.js"></script>
 
 <!-- full player for a blog post -->
-<kin-player sticky src="/videos/start?fl=intro.mp4" poster="intro.jpg" title="Intro"
+<kin-player sticky src="/videos/intro" poster="/videos/intro/poster" title="Intro"
   video-id="intro" events-url="/playback/events" session-url="/playback/sessions/anonymous"
   chapters='[{"t":0,"label":"Welcome"},{"t":42,"label":"Highlights"}]'></kin-player>
 
 <!-- compact player for a website -->
-<kin-player variant="mini" src="/videos/start?fl=intro.mp4" title="Intro"></kin-player>
+<kin-player variant="mini" src="/videos/intro" title="Intro"></kin-player>
 ```
 
 ## What the progress bar shows
 
 | Layer | Source |
 |---|---|
-| Buffered (light) | `video.buffered`, filled by the HTTP Range responses of `GET /videos/start` |
+| Buffered (light) | `video.buffered`, filled by the HTTP Range responses of `GET /videos/{id}` |
 | Watched (soft accent) | Merged time ranges the viewer actually played. Seeks and stalls are not counted |
 | Position (accent) | `currentTime` |
 | Chapter ticks and hover label | `chapters` attribute |
@@ -71,15 +71,26 @@ When `events-url` is set, the player sends the events described in [PLAYBACK_TRA
 
 ```html
 <script type="module" src="https://video.example.com/player/kin-player.js"></script>
-<kin-player src="https://video.example.com/videos/start?fl=intro.mp4" video-id="intro"
+<kin-player src="https://video.example.com/videos/intro" video-id="intro"
   session-url="https://video.example.com/playback/sessions/anonymous"
   events-url="https://video.example.com/playback/events"></kin-player>
 ```
 
 CORS covers `/videos/**`, `/player/**`, `/playback/sessions/anonymous` and `/playback/events`. No cookies are sent cross-origin.
 
-## Not covered yet
+## Embed from a link (iframe and oEmbed)
 
-- Rate limiting of anonymous sessions and events (per IP or per origin).
-- Video is addressed by file name (`fl`). An asset id would keep file names out of embed code.
-- An oEmbed endpoint and an iframe page, so blog platforms can embed from a pasted link.
+For blog platforms that take a URL or an iframe rather than scripts:
+
+- `GET /embed/{id}` is a minimal page with the player for an iframe. Add `?variant=mini` for the compact bar.
+  It sets `Content-Security-Policy: frame-ancestors` from `EMBED_FRAME_ANCESTORS` (default `*`), and the
+  player inside it talks to the service on its own origin, so no CORS setup is needed.
+- `GET /oembed?url=<embed or video URL>&format=json` returns an [oEmbed](https://oembed.com) `video` response
+  with the iframe HTML, title, size (honours `maxwidth`/`maxheight`, 16:9) and `thumbnail_url` when a poster exists.
+  Embed pages advertise it with a `<link rel="alternate" type="application/json+oembed">` discovery tag.
+- Set `PUBLIC_BASE_URL` (e.g. `https://video.example.com`) so oEmbed links use the public address behind a proxy.
+
+```html
+<iframe src="https://video.example.com/embed/intro" width="640" height="360"
+  allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+```

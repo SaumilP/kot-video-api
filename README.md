@@ -4,7 +4,7 @@
 `kot-video-api` is a Kotlin + Spring Boot service that streams video files over HTTP with support for **byte-range (RFC 7233-style) requests**. This enables media players to seek efficiently by requesting only the required portions of a file.
 
 The default branch (`master`) includes:
-- **Video streaming** via `GET /videos/start` (HTTP Range + conditional request support)
+- **Video streaming** via `GET /videos/{id}` (HTTP Range + conditional request support)
 - **Playback tracking** (sessions + event ingestion) backed by **Postgres + Flyway**
 
 The playback tracking work was originally developed on `feature/add-playback-sessions-api` and has since been merged into `master`.
@@ -44,8 +44,8 @@ See: `docs/PLAYBACK_TRACKING.md`
 ## 🚀 Installation
 ### 1) Clone
 ```bash
-git clone https://github.com/SaumilP/kot-video-api.git
-cd kot-video-api
+git clone https://github.com/SaumilP/kotlin-vod-api.git
+cd kotlin-vod-api
 ```
 
 ### 2) Configure dependencies
@@ -59,6 +59,19 @@ Using the Gradle wrapper:
 
 By default the server runs on:
 - `server.port=8082`
+
+### Or run with Docker
+`compose.yaml` starts Postgres and the API, serving videos from `./media`:
+```bash
+mkdir -p media && cp /path/to/sample.mp4 media/
+docker compose up --build
+```
+Then open `http://localhost:8082/player/demo.html`.
+
+### Health and metrics
+- `GET /actuator/health` (with `/liveness` and `/readiness` probes) and `/actuator/info` are public.
+- `GET /actuator/prometheus` needs basic auth. Besides the standard JVM/HTTP/Hikari metrics it exports
+  `playback_events_received_total{type=...}`.
 
 ---
 
@@ -116,24 +129,33 @@ Override (env vars):
 | `PLAYBACK_TOKEN_TTL` | `PT6H` | Token lifetime |
 | `PLAYBACK_ANONYMOUS_SESSIONS` | `true` | Enables `POST /playback/sessions/anonymous` for embedded players |
 | `CORS_ALLOWED_ORIGINS` | empty (none) | Comma-separated origins allowed to embed the player, e.g. `https://blog.example.com` |
+| `PLAYBACK_SESSIONS_PER_MINUTE` | `30` | Anonymous sessions per client address per minute (`0` = off) |
+| `PLAYBACK_EVENT_BATCHES_PER_MINUTE` | `120` | Event batches per client address per minute (`0` = off) |
+| `VIDEO_MAX_BITRATE_BPS` | `0` | Per-response bandwidth cap in bits per second (`0` = unlimited) |
+| `PUBLIC_BASE_URL` | from request | Public address used in oEmbed responses |
+| `EMBED_FRAME_ANCESTORS` | `*` | Sites allowed to show `/embed/{id}` in an iframe |
 
 ---
 
 ## 🛠️ Usage
 ### Streaming endpoint
-#### `GET /videos/start?fl=<filename>`
-Streams a file relative to `video.home`.
+#### `GET /videos/{id}`
+Streams `<id>.mp4` from `video.home`. Ids are plain names (`A-Z a-z 0-9 _ -`, up to 128 characters), so no paths appear in URLs.
+
+Optional files next to the video:
+- `<id>.jpg` / `.png` / `.webp`: poster, served at `GET /videos/{id}/poster`
+- `<id>.json`: `{"title": "...", "chapters": [{"t": 0, "label": "Intro"}]}`, used by the embed page
 
 Example (full file):
 ```bash
-curl -v "http://localhost:8082/videos/start?fl=myvideo.mp4"
+curl -v "http://localhost:8082/videos/myvideo"
 ```
 
 Example (range request for seeking):
 ```bash
 curl -v \
   -H "Range: bytes=0-999999" \
-  "http://localhost:8082/videos/start?fl=myvideo.mp4" \
+  "http://localhost:8082/videos/myvideo" \
   --output part.bin
 ```
 
@@ -142,9 +164,12 @@ Example (player-style request):
 curl -v \
   -H "Accept: video/mp4" \
   -H "Range: bytes=2000000-" \
-  "http://localhost:8082/videos/start?fl=myvideo.mp4" \
+  "http://localhost:8082/videos/myvideo" \
   --output tail.bin
 ```
+
+#### `GET /videos/start?fl=<filename>` (deprecated)
+Streams a file by name, relative to `video.home`. Kept for existing clients; use `/videos/{id}`.
 
 #### Response behaviors
 - If the file does not exist: **404**
@@ -159,6 +184,8 @@ See `docs/PLAYBACK_TRACKING.md` for full contracts.
 
 ### Embeddable player
 `/player/kin-player.js` is a dependency-free web component that plays from the streaming endpoint, shows buffered, watched and current progress, and reports playback events. It has a full variant for blog posts and a mini variant for websites. Run the app and open `http://localhost:8082/player/demo.html`.
+
+For blogs that only take a link or an iframe, use `/embed/{id}` or the oEmbed endpoint `/oembed?url=...`.
 
 See [docs/EMBEDDABLE_PLAYER.md](docs/EMBEDDABLE_PLAYER.md).
 
