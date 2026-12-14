@@ -18,7 +18,7 @@ sequenceDiagram
   participant FS as File System
 
   Client->>VideoResource: GET /videos/start?fl=...
-  VideoResource->>Sender: fromPath(video.home + fl)
+  VideoResource->>Sender: fromPath(resolved file inside video.home)
   Sender->>Sender: validate existence + headers
   Sender->>Sender: parse Range (optional)
   Sender->>Range: copy(input, output, start, length)
@@ -28,7 +28,7 @@ sequenceDiagram
 
 ### Component responsibilities
 - `VideoResource` (`KotVideoApiApplication.kt`)  
-  Minimal controller that maps query param `fl` to a filesystem path using `video.home`.
+  Minimal controller that resolves query param `fl` to a file inside `video.home` (via `MediaPathResolver`), returning 404 for anything outside it.
 - `MultipartFileSender`  
   Implements most HTTP semantics (range parsing, conditional headers, response headers, multipart responses).
 - `Range`  

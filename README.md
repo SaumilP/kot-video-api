@@ -70,15 +70,12 @@ Configuration lives in:
 `video.home` controls the directory where video files are served from:
 
 ```properties
-video.home=/path/to/your/videos/
+video.home=${VIDEO_HOME:./media}
 ```
 
-Override examples:
-- By editing `src/main/resources/application.properties`
-- Or via environment variables (Spring Boot relaxed binding), e.g.:
-  - `VIDEO_HOME=/path/to/videos`
+Override it with the `VIDEO_HOME` environment variable, e.g. `VIDEO_HOME=/path/to/videos`.
 
-> Note: the streaming endpoint expects a file name passed via query param, and constructs the full path as `video.home + fileName`.
+> Note: the `fl` query param is resolved inside `video.home`. Paths that escape the directory (`../`, absolute paths, symlinks pointing elsewhere) or that are not regular files return `404`.
 
 ### Database (Postgres)
 The app expects a Postgres database (for playback tracking tables + Flyway migrations). Defaults:
