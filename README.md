@@ -119,6 +119,8 @@ Override (env vars):
 | `PLAYBACK_SESSIONS_PER_MINUTE` | `30` | Anonymous sessions per client address per minute (`0` = off) |
 | `PLAYBACK_EVENT_BATCHES_PER_MINUTE` | `120` | Event batches per client address per minute (`0` = off) |
 | `VIDEO_MAX_BITRATE_BPS` | `0` | Per-response bandwidth cap in bits per second (`0` = unlimited) |
+| `PUBLIC_BASE_URL` | from request | Public address used in oEmbed responses |
+| `EMBED_FRAME_ANCESTORS` | `*` | Sites allowed to show `/embed/{id}` in an iframe |
 
 ---
 
@@ -169,6 +171,8 @@ See `docs/PLAYBACK_TRACKING.md` for full contracts.
 
 ### Embeddable player
 `/player/kin-player.js` is a dependency-free web component that plays from the streaming endpoint, shows buffered, watched and current progress, and reports playback events. It has a full variant for blog posts and a mini variant for websites. Run the app and open `http://localhost:8082/player/demo.html`.
+
+For blogs that only take a link or an iframe, use `/embed/{id}` or the oEmbed endpoint `/oembed?url=...`.
 
 See [docs/EMBEDDABLE_PLAYER.md](docs/EMBEDDABLE_PLAYER.md).
 

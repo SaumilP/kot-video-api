@@ -4,6 +4,7 @@ import org.sandcastle.apps.playback.token.PlaybackTokenService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -17,7 +18,18 @@ import java.time.Duration
 @Configuration
 @EnableWebSecurity
 class SecurityConfig {
+	/** Embed pages are meant for iframes: no X-Frame-Options; the page sets CSP frame-ancestors itself. */
 	@Bean
+	@Order(1)
+	fun embedFilterChain(http: HttpSecurity): SecurityFilterChain =
+		http
+			.securityMatcher("/embed/**")
+			.authorizeHttpRequests { it.anyRequest().permitAll() }
+			.headers { it.frameOptions { frame -> frame.disable() } }
+			.build()
+
+	@Bean
+	@Order(2)
 	fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
 		http
 			.csrf { it.disable() }

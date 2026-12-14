@@ -78,7 +78,19 @@ When `events-url` is set, the player sends the events described in [PLAYBACK_TRA
 
 CORS covers `/videos/**`, `/player/**`, `/playback/sessions/anonymous` and `/playback/events`. No cookies are sent cross-origin.
 
-## Not covered yet
+## Embed from a link (iframe and oEmbed)
 
-- Rate limiting of anonymous sessions and events (per IP or per origin).
-- An oEmbed endpoint and an iframe page, so blog platforms can embed from a pasted link.
+For blog platforms that take a URL or an iframe rather than scripts:
+
+- `GET /embed/{id}` is a minimal page with the player for an iframe. Add `?variant=mini` for the compact bar.
+  It sets `Content-Security-Policy: frame-ancestors` from `EMBED_FRAME_ANCESTORS` (default `*`), and the
+  player inside it talks to the service on its own origin, so no CORS setup is needed.
+- `GET /oembed?url=<embed or video URL>&format=json` returns an [oEmbed](https://oembed.com) `video` response
+  with the iframe HTML, title, size (honours `maxwidth`/`maxheight`, 16:9) and `thumbnail_url` when a poster exists.
+  Embed pages advertise it with a `<link rel="alternate" type="application/json+oembed">` discovery tag.
+- Set `PUBLIC_BASE_URL` (e.g. `https://video.example.com`) so oEmbed links use the public address behind a proxy.
+
+```html
+<iframe src="https://video.example.com/embed/intro" width="640" height="360"
+  allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+```
