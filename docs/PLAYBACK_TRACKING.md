@@ -16,7 +16,9 @@ Inferring watch-time from HTTP Range requests is unreliable (players may prefetc
 
 ## 🔐 Authentication model
 - `POST /playback/sessions` **requires HTTP Basic auth**.
-- `POST /playback/events` is permitted by default, but the service validates that:
+- `POST /playback/sessions/anonymous` needs no credentials. It creates a session with a generated `anon_id`, for players embedded in public pages. Disable it with `PLAYBACK_ANONYMOUS_SESSIONS=false`.
+- Both return a short-lived `token` for the session (HMAC-signed, default lifetime 6 hours, key from `PLAYBACK_TOKEN_SECRET`).
+- `POST /playback/events` requires **either** HTTP Basic auth **or** an `X-Playback-Token` header holding a valid token for the batch's `session_id`; otherwise it returns `401`. The service also validates that:
   - the referenced `session_id` exists
   - the batch `video_id` matches the session `video_id`
   - the event actor (`user_id` or `anon_id`) matches the session actor
@@ -69,9 +71,13 @@ Creates a server-side playback session for a specific `video_id`. The returned `
 ```json
 {
   "session_id": "b3d6b2a6-2a19-4bf2-8e24-6c9c9a2b7d6a",
-  "heartbeat_cadence_seconds": 15
+  "heartbeat_cadence_seconds": 15,
+  "token": "YjNkNmIy...pMDo.Zk3...",
+  "token_expires_at": "2026-03-02T02:11:06Z"
 }
 ```
+
+`POST /playback/sessions/anonymous` takes the same body and also returns `"anon_id"`. Events for that session must use this `anon_id` and send the token.
 
 #### Notes
 - The controller uses the authenticated principal name as the session `user_id`.
@@ -83,6 +89,12 @@ curl -sS -u dev:dev \
   -H "Content-Type: application/json" \
   -d '{"video_id":"video-123","device":"web"}' \
   "http://localhost:8082/playback/sessions"
+```
+
+Send events with the returned token (or with `-u dev:dev`):
+```bash
+curl -sS -H "Content-Type: application/json" -H "X-Playback-Token: <token>" \
+  -d @events.json "http://localhost:8082/playback/events"
 ```
 
 ---

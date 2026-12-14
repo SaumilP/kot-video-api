@@ -109,6 +109,14 @@ Override (env vars):
 - `APP_USER`
 - `APP_PASSWORD`
 
+### Playback tokens, anonymous sessions and CORS
+| Env var | Default | Purpose |
+|---|---|---|
+| `PLAYBACK_TOKEN_SECRET` | random per start | HMAC key (32+ chars) for the tokens that authorize `POST /playback/events` |
+| `PLAYBACK_TOKEN_TTL` | `PT6H` | Token lifetime |
+| `PLAYBACK_ANONYMOUS_SESSIONS` | `true` | Enables `POST /playback/sessions/anonymous` for embedded players |
+| `CORS_ALLOWED_ORIGINS` | empty (none) | Comma-separated origins allowed to embed the player, e.g. `https://blog.example.com` |
+
 ---
 
 ## 🛠️ Usage
@@ -148,6 +156,11 @@ curl -v \
 See `docs/PLAYBACK_TRACKING.md` for full contracts.
 
 ---
+
+### Embeddable player
+`/player/kin-player.js` is a dependency-free web component that plays from the streaming endpoint, shows buffered, watched and current progress, and reports playback events. It has a full variant for blog posts and a mini variant for websites. Run the app and open `http://localhost:8082/player/demo.html`.
+
+See [docs/EMBEDDABLE_PLAYER.md](docs/EMBEDDABLE_PLAYER.md).
 
 ## 📦 Technologies
 - Kotlin (JVM)
@@ -198,6 +211,7 @@ Guidelines:
 - `docs/ARCHITECTURE.md` — diagrams + component overview
 - `docs/REPOSITORY_STRUCTURE.md` — full repo tree with explanations
 - `docs/PLAYBACK_TRACKING.md` — playback session/events API + schema details
+- `docs/EMBEDDABLE_PLAYER.md` — embeddable progress player (web component)
 
 ---
 
