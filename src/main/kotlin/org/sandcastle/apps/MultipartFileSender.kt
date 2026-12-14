@@ -9,9 +9,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class MultipartFileSender {
 
@@ -55,7 +52,8 @@ class MultipartFileSender {
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
             return
         }
-        val lastModified = LocalDateTime.ofInstant(lastModifiedObj.toInstant(), ZoneId.of(ZoneOffset.systemDefault().id)).toEpochSecond(ZoneOffset.UTC)
+        // Epoch milliseconds, the unit used by getDateHeader/setDateHeader.
+        val lastModified = lastModifiedObj.toMillis()
         val contentType = "video/mp4"
 
         val ifNoneMatch = request.getHeader("If-None-Match")
