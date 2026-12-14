@@ -56,7 +56,7 @@ class MultipartFileSender {
             return
         }
         val lastModified = LocalDateTime.ofInstant(lastModifiedObj.toInstant(), ZoneId.of(ZoneOffset.systemDefault().id)).toEpochSecond(ZoneOffset.UTC)
-        var contentType = "video/mp4"
+        val contentType = "video/mp4"
 
         val ifNoneMatch = request.getHeader("If-None-Match")
         if (ifNoneMatch != null && HttpUtils.matches(ifNoneMatch, fileName)) {
@@ -65,7 +65,7 @@ class MultipartFileSender {
             return
         }
 
-        val ifModifiedSince = request.getDateHeader("If-Modified-Since").toLong()
+        val ifModifiedSince = request.getDateHeader("If-Modified-Since")
         if (ifNoneMatch == null && ifModifiedSince != -1L && ifModifiedSince + 1000 > lastModified) {
             response.setHeader("ETag", fileName)
             response.sendError(HttpServletResponse.SC_NOT_MODIFIED)
@@ -78,7 +78,7 @@ class MultipartFileSender {
             return
         }
 
-        val ifUnmodifiedSince = request.getDateHeader("If-Unmodified-Since").toLong()
+        val ifUnmodifiedSince = request.getDateHeader("If-Unmodified-Since")
         if (ifUnmodifiedSince != -1L && ifUnmodifiedSince + 1000 <= lastModified) {
             response.sendError(HttpServletResponse.SC_PRECONDITION_FAILED)
             return
@@ -98,7 +98,7 @@ class MultipartFileSender {
             val ifRange = request.getHeader("If-Range")
             if (ifRange != null && ifRange != fileName) {
                 try {
-                    val ifRangeTime = request.getDateHeader("If-Range").toLong()
+                    val ifRangeTime = request.getDateHeader("If-Range")
                     if (ifRangeTime != -1L) {
                         ranges.add(full)
                     }
@@ -109,8 +109,8 @@ class MultipartFileSender {
 
             if (ranges.isEmpty()) {
                 rangeHeader.substring(6).split(",").forEach { part ->
-                    var start = Range.sublong(part, 0, part.indexOf("-")).toLong()
-                    var end = Range.sublong(part, part.indexOf("-") + 1, part.length).toLong()
+                    var start = Range.sublong(part, 0, part.indexOf("-"))
+                    var end = Range.sublong(part, part.indexOf("-") + 1, part.length)
 
                     if (start == -1L) {
                         start = length - end
@@ -133,9 +133,7 @@ class MultipartFileSender {
         // Prepare and initialize response --------------------------------------------------------
         var disposition = "inline"
 
-        if ( contentType == null) {
-            contentType = "application/octet-stream"
-        } else if (!contentType.startsWith("image")) {
+        if (!contentType.startsWith("image")) {
             val accept = request.getHeader("Accept")
             disposition = if (accept != null && HttpUtils.accepts(accept, contentType)) "inline" else "attachment"
         }

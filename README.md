@@ -35,7 +35,7 @@ See: `docs/PLAYBACK_TRACKING.md`
 
 ## ✅ Requirements
 ### For `master`
-- **Java 21** (Gradle toolchain)
+- **Java 25** (Gradle toolchain)
 - **Docker** (required for Testcontainers integration tests)
 - **Postgres** (required to run the app with playback tracking enabled; see configuration below)
 
