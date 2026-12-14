@@ -4,7 +4,7 @@
 `kot-video-api` is a Kotlin + Spring Boot service that streams video files over HTTP with support for **byte-range (RFC 7233-style) requests**. This enables media players to seek efficiently by requesting only the required portions of a file.
 
 The default branch (`master`) includes:
-- **Video streaming** via `GET /videos/start` (HTTP Range + conditional request support)
+- **Video streaming** via `GET /videos/{id}` (HTTP Range + conditional request support)
 - **Playback tracking** (sessions + event ingestion) backed by **Postgres + Flyway**
 
 The playback tracking work was originally developed on `feature/add-playback-sessions-api` and has since been merged into `master`.
@@ -124,19 +124,23 @@ Override (env vars):
 
 ## 🛠️ Usage
 ### Streaming endpoint
-#### `GET /videos/start?fl=<filename>`
-Streams a file relative to `video.home`.
+#### `GET /videos/{id}`
+Streams `<id>.mp4` from `video.home`. Ids are plain names (`A-Z a-z 0-9 _ -`, up to 128 characters), so no paths appear in URLs.
+
+Optional files next to the video:
+- `<id>.jpg` / `.png` / `.webp`: poster, served at `GET /videos/{id}/poster`
+- `<id>.json`: `{"title": "...", "chapters": [{"t": 0, "label": "Intro"}]}`, used by the embed page
 
 Example (full file):
 ```bash
-curl -v "http://localhost:8082/videos/start?fl=myvideo.mp4"
+curl -v "http://localhost:8082/videos/myvideo"
 ```
 
 Example (range request for seeking):
 ```bash
 curl -v \
   -H "Range: bytes=0-999999" \
-  "http://localhost:8082/videos/start?fl=myvideo.mp4" \
+  "http://localhost:8082/videos/myvideo" \
   --output part.bin
 ```
 
@@ -145,9 +149,12 @@ Example (player-style request):
 curl -v \
   -H "Accept: video/mp4" \
   -H "Range: bytes=2000000-" \
-  "http://localhost:8082/videos/start?fl=myvideo.mp4" \
+  "http://localhost:8082/videos/myvideo" \
   --output tail.bin
 ```
+
+#### `GET /videos/start?fl=<filename>` (deprecated)
+Streams a file by name, relative to `video.home`. Kept for existing clients; use `/videos/{id}`.
 
 #### Response behaviors
 - If the file does not exist: **404**

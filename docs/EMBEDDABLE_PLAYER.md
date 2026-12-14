@@ -8,19 +8,19 @@ It lives in `src/main/resources/static/player/` and is served by the app at `/pl
 <script type="module" src="/player/kin-player.js"></script>
 
 <!-- full player for a blog post -->
-<kin-player sticky src="/videos/start?fl=intro.mp4" poster="intro.jpg" title="Intro"
+<kin-player sticky src="/videos/intro" poster="/videos/intro/poster" title="Intro"
   video-id="intro" events-url="/playback/events" session-url="/playback/sessions/anonymous"
   chapters='[{"t":0,"label":"Welcome"},{"t":42,"label":"Highlights"}]'></kin-player>
 
 <!-- compact player for a website -->
-<kin-player variant="mini" src="/videos/start?fl=intro.mp4" title="Intro"></kin-player>
+<kin-player variant="mini" src="/videos/intro" title="Intro"></kin-player>
 ```
 
 ## What the progress bar shows
 
 | Layer | Source |
 |---|---|
-| Buffered (light) | `video.buffered`, filled by the HTTP Range responses of `GET /videos/start` |
+| Buffered (light) | `video.buffered`, filled by the HTTP Range responses of `GET /videos/{id}` |
 | Watched (soft accent) | Merged time ranges the viewer actually played. Seeks and stalls are not counted |
 | Position (accent) | `currentTime` |
 | Chapter ticks and hover label | `chapters` attribute |
@@ -71,7 +71,7 @@ When `events-url` is set, the player sends the events described in [PLAYBACK_TRA
 
 ```html
 <script type="module" src="https://video.example.com/player/kin-player.js"></script>
-<kin-player src="https://video.example.com/videos/start?fl=intro.mp4" video-id="intro"
+<kin-player src="https://video.example.com/videos/intro" video-id="intro"
   session-url="https://video.example.com/playback/sessions/anonymous"
   events-url="https://video.example.com/playback/events"></kin-player>
 ```
@@ -81,5 +81,4 @@ CORS covers `/videos/**`, `/player/**`, `/playback/sessions/anonymous` and `/pla
 ## Not covered yet
 
 - Rate limiting of anonymous sessions and events (per IP or per origin).
-- Video is addressed by file name (`fl`). An asset id would keep file names out of embed code.
 - An oEmbed endpoint and an iframe page, so blog platforms can embed from a pasted link.

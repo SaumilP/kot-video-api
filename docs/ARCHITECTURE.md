@@ -1,23 +1,23 @@
 # 🔗 Architecture & Flow Charts
 
 This repo contains two main verticals:
-1) **Video streaming** (`/videos/start`) using HTTP Range + conditional request headers.
+1) **Video streaming** (`/videos/{id}`, legacy `/videos/start?fl=`) using HTTP Range + conditional request headers.
 2) **Playback tracking** (`/playback/*`) for explicit client-side playback events, persisted to Postgres.
 
 ---
 
-## 🎞️ Streaming flow (`GET /videos/start`)
+## 🎞️ Streaming flow (`GET /videos/{id}`)
 
 ### Sequence diagram
 ```mermaid
 sequenceDiagram
   participant Client
-  participant VideoResource as /videos/start
+  participant VideoResource as /videos/ID
   participant Sender as MultipartFileSender
   participant Range as Range
   participant FS as File System
 
-  Client->>VideoResource: GET /videos/start?fl=...
+  Client->>VideoResource: GET /videos/ID
   VideoResource->>Sender: fromPath(resolved file inside video.home)
   Sender->>Sender: validate existence + headers
   Sender->>Sender: parse Range (optional)

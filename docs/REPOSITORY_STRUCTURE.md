@@ -52,7 +52,7 @@ src/test/kotlin/org/sandcastle/apps/PlaybackApiIT.kt
 #### Main application (streaming)
 - `src/main/kotlin/org/sandcastle/apps/KotVideoApiApplication.kt`
   - Spring Boot entrypoint (`main`)
-  - `VideoResource` controller serving `GET /videos/start`
+  - `VideoResource` controller serving `GET /videos/{id}`, `GET /videos/{id}/poster` and legacy `GET /videos/start`
 - `src/main/kotlin/org/sandcastle/apps/MultipartFileSender.kt`
   - Core HTTP streaming implementation
   - Parses/validates range headers, emits full or partial responses, supports multi-part ranges
