@@ -20,7 +20,10 @@ fun main(args: Array<String>) {
 
 @RestController
 @RequestMapping("/videos")
-class VideoResource(@Value("\${video.home}") videoHome: String) {
+class VideoResource(
+	@Value("\${video.home}") videoHome: String,
+	@Value("\${video.max-bitrate-bps:0}") private val maxBitrateBps: Long,
+) {
 
 	private val mediaPathResolver = MediaPathResolver(videoHome)
 
@@ -34,6 +37,7 @@ class VideoResource(@Value("\${video.home}") videoHome: String) {
 		MultipartFileSender.fromPath(filePath)
 			.with(request)
 			.with(response)
+			.withMaxBitrate(maxBitrateBps)
 			.serveResource()
 	}
 }
